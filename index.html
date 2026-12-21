@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Valetudo · Conectar con Sorare</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: linear-gradient(135deg, #1B1F4B, #3A1C71); color: #fff; }
+  main { max-width: 360px; padding: 32px 24px; text-align: center; }
+  img { width: 96px; height: 96px; border-radius: 22px; }
+  h1 { font-size: 22px; margin: 16px 0 8px; }
+  p { line-height: 1.45; opacity: .9; }
+  a.button, button { display: inline-block; margin-top: 16px; padding: 12px 20px; border: 0;
+         border-radius: 12px; background: #FF8A1F; color: #1B1F4B; font-weight: 700;
+         font-size: 16px; text-decoration: none; cursor: pointer; }
+  code { display: block; margin-top: 12px; padding: 10px; border-radius: 8px;
+         background: rgba(255,255,255,.12); word-break: break-all; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <img src="logo.svg" alt="Valetudo">
+  <h1 id="title">Conectando…</h1>
+  <p id="text">Un momento.</p>
+  <div id="action"></div>
+</main>
+<script>
+// Sorare vuelve aquí con ?code=...&state=<bot>.<nonce>. Esta página no
+// guarda ni envía nada: solo pasa el código al bot de Telegram, que es el
+// único que puede cambiarlo por un token (tiene el secreto de la app).
+(function () {
+  var params = new URLSearchParams(location.search);
+  var code = params.get("code") || "";
+  var state = params.get("state") || "";
+  var error = params.get("error");
+  // Que el código no se quede en el historial del navegador.
+  history.replaceState(null, "", location.pathname);
+
+  var title = document.getElementById("title");
+  var text = document.getElementById("text");
+  var action = document.getElementById("action");
+  var dot = state.lastIndexOf(".");
+  var bot = dot > 0 ? state.slice(0, dot) : "";
+  var nonce = dot > 0 ? state.slice(dot + 1) : "";
+
+  if (error || !code || !/^[A-Za-z0-9_]{5,32}$/.test(bot) || !/^[A-Za-z0-9_-]{8}$/.test(nonce)) {
+    title.textContent = "No se ha conectado";
+    text.textContent = error === "access_denied"
+      ? "Has cancelado el permiso. Vuelve a Telegram y usa /conectar si quieres intentarlo otra vez."
+      : "Falta información en el enlace. Vuelve a Telegram y usa /conectar.";
+    return;
+  }
+
+  var payload = code + nonce;
+  if (/^[A-Za-z0-9_-]+$/.test(payload) && payload.length <= 63) {
+    var link = "https://t.me/" + bot + "?start=c" + payload;
+    title.textContent = "¡Casi está!";
+    text.textContent = "Vuelve a Telegram y pulsa «Iniciar» para terminar de conectar tu cuenta.";
+    var a = document.createElement("a");
+    a.className = "button"; a.href = link; a.textContent = "Abrir Telegram";
+    action.appendChild(a);
+    location.href = link;
+  } else {
+    title.textContent = "Último paso";
+    text.textContent = "Copia este mensaje y envíaselo al bot en Telegram:";
+    var c = document.createElement("code");
+    c.textContent = "/codigo " + payload;
+    var b = document.createElement("button");
+    b.textContent = "Copiar";
+    b.onclick = function () { navigator.clipboard.writeText(c.textContent); b.textContent = "Copiado ✓"; };
+    action.appendChild(c); action.appendChild(b);
+  }
+})();
+</script>
+</body>
+</html>
