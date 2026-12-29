@@ -17,8 +17,10 @@
   a.button, button { display: inline-block; margin-top: 16px; padding: 12px 20px; border: 0;
          border-radius: 12px; background: #FF8A1F; color: #1B1F4B; font-weight: 700;
          font-size: 16px; text-decoration: none; cursor: pointer; }
+  .help { margin: 32px 0 0; font-size: 14px; }
   code { display: block; margin-top: 12px; padding: 10px; border-radius: 8px;
-         background: rgba(255,255,255,.12); word-break: break-all; font-size: 14px; }
+         background: rgba(255,255,255,.12); word-break: break-all; font-size: 14px;
+         user-select: all; }
 </style>
 </head>
 <body>
@@ -55,25 +57,39 @@
     return;
   }
 
+  // Sin abrir Telegram solo: en Android, si el salto a la app sale de una
+  // redirección, Chrome vuelve a la página de antes (la de autorizar en
+  // Sorare) y se queda en bucle. Con un toque en el botón, vuelve aquí.
   var payload = code + nonce;
-  if (/^[A-Za-z0-9_-]+$/.test(payload) && payload.length <= 63) {
-    var link = "https://t.me/" + bot + "?start=c" + payload;
-    title.textContent = "¡Casi está!";
-    text.textContent = "Vuelve a Telegram y pulsa «Iniciar» para terminar de conectar tu cuenta.";
+  var fits = /^[A-Za-z0-9_-]+$/.test(payload) && payload.length <= 63;   // límite de Telegram
+  title.textContent = "¡Casi está!";
+  if (fits) {
+    text.textContent = "Pulsa «Abrir Telegram» y después «Iniciar» para terminar de conectar tu cuenta.";
     var a = document.createElement("a");
-    a.className = "button"; a.href = link; a.textContent = "Abrir Telegram";
+    a.className = "button"; a.textContent = "Abrir Telegram";
+    if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+      a.href = "tg://resolve?domain=" + bot + "&start=c" + payload;
+    } else {
+      a.href = "https://t.me/" + bot + "?start=c" + payload; a.target = "_blank"; a.rel = "noopener";
+    }
     action.appendChild(a);
-    location.href = link;
   } else {
-    title.textContent = "Último paso";
-    text.textContent = "Copia este mensaje y envíaselo al bot en Telegram:";
-    var c = document.createElement("code");
-    c.textContent = "/codigo " + payload;
-    var b = document.createElement("button");
-    b.textContent = "Copiar";
-    b.onclick = function () { navigator.clipboard.writeText(c.textContent); b.textContent = "Copiado ✓"; };
-    action.appendChild(c); action.appendChild(b);
+    text.textContent = "Falta un último paso en Telegram.";
   }
+
+  var help = document.createElement("p");
+  help.className = "help";
+  help.textContent = (fits ? "¿No se abre? " : "") + "Copia este mensaje, cierra esta página y envíaselo al bot en Telegram:";
+  var c = document.createElement("code");
+  c.textContent = "/codigo " + payload;
+  var b = document.createElement("button");
+  b.textContent = "Copiar";
+  b.onclick = function () {
+    navigator.clipboard.writeText(c.textContent).then(
+      function () { b.textContent = "Copiado ✓"; },
+      function () { getSelection().selectAllChildren(c); });   // sin permiso: lo deja seleccionado
+  };
+  action.append(help, c, b);
 })();
 </script>
 </body>
